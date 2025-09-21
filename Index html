@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تطبيق مدرسي متكامل</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: Tahoma, sans-serif; margin:0; background:#f5f7fa; }
+    header { background:#3f51b5; color:white; padding:15px; text-align:center; font-size:20px; }
+    nav { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; padding:15px; }
+    button { padding:15px; border:none; border-radius:12px; font-size:16px; cursor:pointer; background:#6200ea; color:white; transition:0.3s; }
+    button:hover { background:#3700b3; }
+    section { display:none; padding:20px; }
+    section.active { display:block; }
+    .item { background:white; padding:10px; margin:8px 0; border-radius:10px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+    .hidden { display:none; }
+  </style>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+enableIndexedDbPersistence(db).catch(err => console.error("Persistence error", err));
+
+function showSection(id) {
+  document.querySelectorAll('section').forEach(sec=>sec.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// تلاميذ
+const studentsCol = collection(db, "students");
+async function loadStudents(){
+  let list=document.getElementById("students-list");
+  list.innerHTML="";
+  const snap=await getDocs(studentsCol);
+  snap.forEach(docSnap=>{
+    let d=docSnap.data();
+    let div=document.createElement("div");
+    div.className="item";
+    div.textContent=`${d.nom} ${d.prenom} - رقم: ${d.numero}`;
+    let del=document.createElement("button");
+    del.textContent="حذف";
+    del.onclick=()=>deleteDoc(doc(studentsCol, docSnap.id)).then(loadStudents);
+    div.appendChild(del);
+    list.appendChild(div);
+  });
+}
+
+document.getElementById("add-student").onclick=async()=>{
+  let nom=prompt("الاسم:");
+  let prenom=prompt("اللقب:");
+  let numero=prompt("الرقم:");
+  if(nom&&prenom&&numero){
+    await addDoc(studentsCol,{nom,prenom,numero});
+    loadStudents();
+  }
+};
+
+loadStudents();
+
+// بحث
+const rechercheCol = collection(db, "recherche");
+async function loadRecherche(){
+  let list=document.getElementById("recherche-list");
+  list.innerHTML="";
+  const snap=await getDocs(rechercheCol);
+  snap.forEach(docSnap=>{
+    let d=docSnap.data();
+    let div=document.createElement("div");
+    div.className="item";
+    div.textContent=`المادة: ${d.matiere}, الموضوع: ${d.sujet}, التسليم: ${d.date}`;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById("add-recherche").onclick=async()=>{
+  let matiere=prompt("المادة:");
+  let sujet=prompt("الموضوع:");
+  let date=prompt("يوم التسليم:");
+  if(matiere&&sujet&&date){
+    await addDoc(rechercheCol,{matiere,sujet,date});
+    loadRecherche();
+  }
+};
+
+loadRecherche();
+
+  </script>
+</head>
+<body>
+  <header>📚 تطبيق مدرسي متكامل</header>
+  <nav>
+    <button onclick="showSection('students')">التلاميذ</button>
+    <button onclick="showSection('recherche')">البحوث</button>
+    <button onclick="showSection('exercices')">التمارين</button>
+    <button onclick="showSection('devoirs')">الفروض</button>
+    <button onclick="showSection('emploi')">استعمال الزمن</button>
+  </nav>  <section id="students">
+    <h2>التلاميذ</h2>
+    <div id="students-list"></div>
+    <button id="add-student">➕ إضافة تلميذ</button>
+  </section>  <section id="recherche">
+    <h2>البحوث</h2>
+    <div id="recherche-list"></div>
+    <button id="add-recherche">➕ إضافة بحث</button>
+  </section>  <section id="exercices">
+    <h2>التمارين</h2>
+    <p>قريباً...</p>
+  </section>  <section id="devoirs">
+    <h2>الفروض</h2>
+    <p>قريباً...</p>
+  </section>  <section id="emploi">
+    <h2>استعمال الزمن</h2>
+    <p>قريباً...</p>
+  </section>
+</body>
+</html>
